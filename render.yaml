@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: campusfind
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn "app:create_app()" --bind 0.0.0.0:$PORT --workers 1 --threads 4
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: REVIEWER_PASSCODE
+        sync: false
+      - key: AUTO_SEED
+        value: "true"
+      - key: DATABASE_PATH
+        value: /tmp/campusfind.db
+      - key: PYTHON_VERSION
+        value: "3.12.8"

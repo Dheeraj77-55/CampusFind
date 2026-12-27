@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Environment & secrets
+.env
+*.secret
+
+# Local SQLite database (auto-created & seeded on startup)
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
