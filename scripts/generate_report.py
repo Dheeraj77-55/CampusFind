@@ -219,7 +219,7 @@ def build_report():
         ["Submission Date", "29 December 2026"],
         ["Technology Stack", "Python 3.14, Flask 3.1, HTML5/CSS3/JS, SQLite, pytest, ReportLab"],
         ["GitHub Repository", "https://github.com/Dheeraj77-55/CampusFind"],
-        ["Live Deployed URL", "Pending Render deployment (render.yaml included)"],
+        ["Live Deployed URL", "https://campusfind-2xdq.onrender.com (Verified HTTP 200)"],
     ]
     meta_tbl = Table(meta_rows, colWidths=[4.6 * cm, 11.4 * cm])
     meta_tbl.setStyle(

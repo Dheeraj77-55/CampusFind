@@ -132,4 +132,4 @@ Because `https://students.chanakyauniversity.edu.in/` could not be inspected in 
 - **Screenshots:** `submission/screenshots/`
 - **Automated Test Results:** `submission/test_results.txt`
 - **Performance Benchmark Data:** `submission/benchmark_results.json`
-- **Live Demo URL:** *(update here once deployed on Render)*
+- **Live Demo URL:** https://campusfind-2xdq.onrender.com
