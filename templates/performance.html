@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% block title %}Performance Analysis{% endblock %}
+
+{% block head_extra %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">CampusFind / Analytics &amp; Docs / Performance Analysis</div>
+    <h1 class="page-title">Algorithm Performance Analysis</h1>
+    <p class="page-subtitle">Real runtime measurements collected live using <code>{{ benchmarks.timer }}</code> for n = 50, 100, and 500 records.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" id="rerunBtn" class="btn btn-primary">↻ Re-run Benchmarks Live</button>
+  </div>
+</div>
+
+<div class="info-strip">
+  <strong>Measured Live (Never Fabricated):</strong> {{ benchmarks.note }}
+  <span class="text-muted">Last measured: <strong id="measuredAt">{{ benchmarks.measured_at }}</strong>.</span>
+</div>
+
+<!-- Charts -->
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Search Execution Time (ms) · Linear vs Hash Table</h2>
+      <span class="badge badge-dsa">F2 / F7</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-box" id="searchChartBox"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Sort Execution Time (ms) · Bubble vs Insertion Sort</h2>
+      <span class="badge badge-dsa">F3 / F7</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-box" id="sortChartBox"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Measured Search Comparison Table -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Search Benchmark Results (Actual Runtime &amp; Comparisons)</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table" id="searchTable">
+      <thead>
+        <tr>
+          <th>Input Size (n)</th>
+          <th>Linear Search (ms)</th>
+          <th>Linear Comparisons</th>
+          <th>Hash Table Lookup (ms)</th>
+          <th>Hash Comparisons</th>
+          <th>Hash Collisions</th>
+          <th>Theoretical Time / Space</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in benchmarks.rows %}
+          <tr>
+            <td class="mono">{{ row.size }}</td>
+            <td class="mono">{{ "%.5f"|format(row.linear_search.time_ms) }}</td>
+            <td>{{ row.linear_search.comparisons }}</td>
+            <td class="mono">{{ "%.6f"|format(row.hash_table.time_ms) }}</td>
+            <td>{{ row.hash_table.comparisons }}</td>
+            <td>{{ row.hash_table.collisions }} <span class="text-muted">(cap {{ row.hash_table.capacity }})</span></td>
+            <td style="font-size: 12px;">Linear: <code>O(n) / O(1)</code><br>Hash: <code>O(1) avg / O(n)</code></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Measured Sort Comparison Table -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Sorting Benchmark Results (Actual Runtime, Comparisons &amp; Moves)</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table" id="sortTable">
+      <thead>
+        <tr>
+          <th>Input Size (n)</th>
+          <th>Bubble Sort (ms)</th>
+          <th>Bubble Comparisons</th>
+          <th>Bubble Swaps</th>
+          <th>Insertion Sort (ms)</th>
+          <th>Insertion Comparisons</th>
+          <th>Insertion Shifts</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in benchmarks.rows %}
+          <tr>
+            <td class="mono">{{ row.size }}</td>
+            <td class="mono">{{ "%.4f"|format(row.bubble_sort.time_ms) }}</td>
+            <td>{{ row.bubble_sort.comparisons }}</td>
+            <td>{{ row.bubble_sort.moves }}</td>
+            <td class="mono">{{ "%.4f"|format(row.insertion_sort.time_ms) }}</td>
+            <td>{{ row.insertion_sort.comparisons }}</td>
+            <td>{{ row.insertion_sort.moves }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Theoretical Complexity Reference -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Theoretical Time &amp; Space Complexity Summary (All 7 Modules)</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Module</th>
+          <th>Data Structure / Algorithm</th>
+          <th>Best Case</th>
+          <th>Average Case</th>
+          <th>Worst Case</th>
+          <th>Space Complexity</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in complexities %}
+          <tr>
+            <td><span class="badge badge-dsa">{{ c.module }}</span></td>
+            <td><strong>{{ c.name }}</strong></td>
+            <td><code>{{ c.best }}</code></td>
+            <td><code>{{ c.average }}</code></td>
+            <td><code>{{ c.worst }}</code></td>
+            <td><code>{{ c.space }}</code></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let benchmarkData = {{ benchmarks | tojson }};
+
+  function niceMax(val) {
+    if (val <= 0) return 1;
+    const exp = Math.pow(10, Math.floor(Math.log10(val)));
+    const f = val / exp;
+    if (f <= 1.2) return 1.2 * exp;
+    if (f <= 2) return 2 * exp;
+    if (f <= 5) return 5 * exp;
+    return 10 * exp;
+  }
+
+  function renderBarSvg(containerId, rows, seriesA, seriesB, decimals) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const W = 520, H = 260, padL = 62, padR = 20, padT = 22, padB = 56;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const maxRaw = Math.max(
+      ...rows.map(seriesA.getter),
+      ...rows.map(seriesB.getter),
+      0.0001
+    );
+    const maxVal = niceMax(maxRaw);
+
+    let grid = "";
+    const ticks = 4;
+    for (let i = 0; i <= ticks; i++) {
+      const yVal = (maxVal / ticks) * i;
+      const y = padT + plotH - (i / ticks) * plotH;
+      grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+      grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="#64748b">${yVal.toFixed(decimals)}</text>`;
+    }
+
+    const groupW = plotW / rows.length;
+    const barW = Math.min(34, groupW * 0.28);
+    let bars = "";
+    rows.forEach((row, idx) => {
+      const cx = padL + groupW * idx + groupW / 2;
+      const vA = seriesA.getter(row);
+      const vB = seriesB.getter(row);
+      const hA = Math.max(2, (vA / maxVal) * plotH);
+      const hB = Math.max(2, (vB / maxVal) * plotH);
+      const yA = padT + plotH - hA;
+      const yB = padT + plotH - hB;
+      bars += `<rect x="${cx - barW - 3}" y="${yA}" width="${barW}" height="${hA}" rx="3" fill="${seriesA.color}"><title>${seriesA.label}: ${vA.toFixed(decimals)} ms</title></rect>`;
+      bars += `<text x="${cx - barW / 2 - 3}" y="${yA - 5}" text-anchor="middle" font-size="9.5" fill="${seriesA.color}" font-weight="600">${vA.toFixed(decimals > 2 ? 3 : 1)}</text>`;
+      bars += `<rect x="${cx + 3}" y="${yB}" width="${barW}" height="${hB}" rx="3" fill="${seriesB.color}"><title>${seriesB.label}: ${vB.toFixed(decimals)} ms</title></rect>`;
+      bars += `<text x="${cx + barW / 2 + 3}" y="${yB - 5}" text-anchor="middle" font-size="9.5" fill="${seriesB.color}" font-weight="600">${vB.toFixed(decimals > 2 ? 3 : 1)}</text>`;
+      bars += `<text x="${cx}" y="${padT + plotH + 18}" text-anchor="middle" font-size="11.5" fill="#334155" font-weight="600">n = ${row.size}</text>`;
+    });
+
+    const legend = `
+      <g transform="translate(${padL}, ${H - 18})">
+        <rect x="0" y="-8" width="12" height="10" rx="2" fill="${seriesA.color}"/>
+        <text x="17" y="1" font-size="11" fill="#334155">${seriesA.label}</text>
+        <rect x="190" y="-8" width="12" height="10" rx="2" fill="${seriesB.color}"/>
+        <text x="207" y="1" font-size="11" fill="#334155">${seriesB.label}</text>
+      </g>`;
+
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" role="img" aria-label="Benchmark chart">
+      ${grid}
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1"/>
+      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1"/>
+      ${bars}
+      ${legend}
+    </svg>`;
+  }
+
+  function renderLineSvg(containerId, rows, seriesA, seriesB, decimals) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const W = 520, H = 260, padL = 62, padR = 26, padT = 22, padB = 56;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const maxVal = niceMax(Math.max(...rows.map(seriesA.getter), ...rows.map(seriesB.getter), 0.1));
+
+    let grid = "";
+    const ticks = 4;
+    for (let i = 0; i <= ticks; i++) {
+      const yVal = (maxVal / ticks) * i;
+      const y = padT + plotH - (i / ticks) * plotH;
+      grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+      grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="#64748b">${yVal.toFixed(decimals)}</text>`;
+    }
+
+    const xs = rows.map((_, i) => padL + (rows.length === 1 ? plotW / 2 : (i / (rows.length - 1)) * plotW));
+    const buildLine = (s) => {
+      const pts = rows.map((r, i) => {
+        const y = padT + plotH - (s.getter(r) / maxVal) * plotH;
+        return { x: xs[i], y, v: s.getter(r) };
+      });
+      const poly = pts.map(p => `${p.x},${p.y}`).join(" ");
+      let markup = `<polyline points="${poly}" fill="none" stroke="${s.color}" stroke-width="2.6" stroke-linejoin="round"/>`;
+      pts.forEach(p => {
+        markup += `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${s.color}" stroke="#ffffff" stroke-width="1.5"/>`;
+        markup += `<text x="${p.x}" y="${p.y - 9}" text-anchor="middle" font-size="9.5" fill="${s.color}" font-weight="600">${p.v.toFixed(1)}</text>`;
+      });
+      return markup;
+    };
+
+    const labels = rows.map((r, i) => `<text x="${xs[i]}" y="${padT + plotH + 18}" text-anchor="middle" font-size="11.5" fill="#334155" font-weight="600">n = ${r.size}</text>`).join("");
+    const legend = `
+      <g transform="translate(${padL}, ${H - 18})">
+        <line x1="0" y1="-3" x2="18" y2="-3" stroke="${seriesA.color}" stroke-width="3"/>
+        <text x="24" y="1" font-size="11" fill="#334155">${seriesA.label}</text>
+        <line x1="190" y1="-3" x2="208" y2="-3" stroke="${seriesB.color}" stroke-width="3"/>
+        <text x="214" y="1" font-size="11" fill="#334155">${seriesB.label}</text>
+      </g>`;
+
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" role="img" aria-label="Sort benchmark chart">
+      ${grid}
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1"/>
+      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1"/>
+      ${buildLine(seriesA)}
+      ${buildLine(seriesB)}
+      ${labels}
+      ${legend}
+    </svg>`;
+  }
+
+  function renderCharts(data) {
+    renderBarSvg(
+      "searchChartBox",
+      data.rows,
+      { label: "Linear Search (ms)", color: "#28426b", getter: r => r.linear_search.time_ms },
+      { label: "Hash Table Lookup (ms)", color: "#b8933e", getter: r => r.hash_table.time_ms },
+      3
+    );
+    renderLineSvg(
+      "sortChartBox",
+      data.rows,
+      { label: "Bubble Sort (ms)", color: "#8c2525", getter: r => r.bubble_sort.time_ms },
+      { label: "Insertion Sort (ms)", color: "#175c4e", getter: r => r.insertion_sort.time_ms },
+      1
+    );
+  }
+
+  function updateTables(data) {
+    document.getElementById("measuredAt").textContent = data.measured_at;
+
+    const searchBody = document.querySelector("#searchTable tbody");
+    searchBody.innerHTML = data.rows.map(row => `
+      <tr>
+        <td class="mono">${row.size}</td>
+        <td class="mono">${row.linear_search.time_ms.toFixed(5)}</td>
+        <td>${row.linear_search.comparisons}</td>
+        <td class="mono">${row.hash_table.time_ms.toFixed(6)}</td>
+        <td>${row.hash_table.comparisons}</td>
+        <td>${row.hash_table.collisions} <span class="text-muted">(cap ${row.hash_table.capacity})</span></td>
+        <td style="font-size: 12px;">Linear: <code>O(n) / O(1)</code><br>Hash: <code>O(1) avg / O(n)</code></td>
+      </tr>
+    `).join("");
+
+    const sortBody = document.querySelector("#sortTable tbody");
+    sortBody.innerHTML = data.rows.map(row => `
+      <tr>
+        <td class="mono">${row.size}</td>
+        <td class="mono">${row.bubble_sort.time_ms.toFixed(4)}</td>
+        <td>${row.bubble_sort.comparisons}</td>
+        <td>${row.bubble_sort.moves}</td>
+        <td class="mono">${row.insertion_sort.time_ms.toFixed(4)}</td>
+        <td>${row.insertion_sort.comparisons}</td>
+        <td>${row.insertion_sort.moves}</td>
+      </tr>
+    `).join("");
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    renderCharts(benchmarkData);
+    const btn = document.getElementById("rerunBtn");
+    if (btn) {
+      btn.addEventListener("click", async function () {
+        btn.disabled = true;
+        btn.textContent = "Running…";
+        try {
+          const resp = await fetch("{{ url_for('api_benchmarks') }}");
+          const fresh = await resp.json();
+          updateTables(fresh);
+          renderCharts(fresh);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "↻ Re-run Benchmarks Live";
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

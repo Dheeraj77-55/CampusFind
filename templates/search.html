@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Search Items{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">CampusFind / Search Items</div>
+    <h1 class="page-title">Search Items</h1>
+    <p class="page-subtitle">Search by item name, category, or exact Item ID / normalized name.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Search Records</h2>
+  </div>
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('search_items') }}" class="filter-bar">
+      <div class="filter-item" style="min-width: 240px;">
+        <label class="form-label" for="mode">Search Method</label>
+        <select class="form-select" id="mode" name="mode">
+          <option value="linear_name" {% if mode == 'linear_name' %}selected{% endif %}>Linear Search – Item Name</option>
+          <option value="linear_category" {% if mode == 'linear_category' %}selected{% endif %}>Linear Search – Category</option>
+          <option value="hash_id" {% if mode == 'hash_id' %}selected{% endif %}>Hash Table – Item ID (exact)</option>
+          <option value="hash_name" {% if mode == 'hash_name' %}selected{% endif %}>Hash Table – Item Name (exact)</option>
+        </select>
+      </div>
+
+      <div class="filter-item grow">
+        <label class="form-label" for="q">Search Query</label>
+        <input class="form-control" id="q" name="q" type="text" required
+               placeholder="e.g., Calculator, Electronics, CF-1002, or Black Water Bottle"
+               value="{{ query }}">
+      </div>
+
+      <div class="filter-item" style="flex-direction: row; gap: 6px; min-width: auto;">
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a href="{{ url_for('search_items') }}" class="btn">Clear</a>
+      </div>
+    </form>
+
+    <div style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+      <span class="text-muted" style="font-size: 12px;">Examples:</span>
+      <a href="{{ url_for('search_items', mode='linear_name', q='Calculator') }}" class="btn btn-sm">Calculator</a>
+      <a href="{{ url_for('search_items', mode='linear_category', q='Electronics') }}" class="btn btn-sm">Electronics</a>
+      <a href="{{ url_for('search_items', mode='hash_id', q='CF-1002') }}" class="btn btn-sm">CF-1002</a>
+      <a href="{{ url_for('search_items', mode='hash_name', q='Black Water Bottle') }}" class="btn btn-sm">Black Water Bottle</a>
+      <a href="{{ url_for('search_items', mode='hash_id', q='CF-9999') }}" class="btn btn-sm">Missing: CF-9999</a>
+    </div>
+  </div>
+</div>
+
+{% if search_result is not none %}
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ search_result.method_label }}</h2>
+        <div class="text-muted" style="font-size: 12px;">
+          Query: <strong>"{{ search_result.query }}"</strong> ·
+          Comparisons: <strong>{{ search_result.comparisons }}</strong> ·
+          Time: <strong>{{ "%.5f"|format(search_result.elapsed_ms) }} ms</strong>
+          {% if mode in ('hash_id', 'hash_name') and search_result.hash_stats %}
+            · Collisions handled: <strong>{{ search_result.hash_stats.collisions }}</strong>
+          {% endif %}
+        </div>
+      </div>
+      <span class="badge {% if search_result.results %}badge-found{% else %}badge-lost{% endif %}">
+        {{ search_result.results|length }} result(s)
+      </span>
+    </div>
+
+    {% if search_result.results %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Item ID</th>
+              <th>Item Name</th>
+              <th>Category</th>
+              <th>Location</th>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in search_result.results %}
+              <tr>
+                <td class="mono">{{ item.item_id }}</td>
+                <td><strong>{{ item.name }}</strong></td>
+                <td>{{ item.category }}</td>
+                <td>{{ item.location }}</td>
+                <td style="white-space: nowrap;">{{ item.date }}</td>
+                <td><span class="badge {% if item.report_type == 'Lost' %}badge-lost{% else %}badge-found{% endif %}">{{ item.report_type }}</span></td>
+                <td><span class="badge {% if item.status == 'Returned' %}badge-returned{% elif item.status == 'Claim Pending' %}badge-pending{% else %}badge-found{% endif %}">{{ item.status }}</span></td>
+                <td class="text-right">
+                  <a href="{{ url_for('edit_item', item_id=item.item_id) }}" class="btn btn-sm">Edit</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-title">No matching item found for "{{ search_result.query }}"</div>
+        <div>
+          Checked <strong>{{ search_result.comparisons }}</strong> comparison(s) with zero matches.
+          Try checking the spelling or searching by partial name.
+        </div>
+      </div>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

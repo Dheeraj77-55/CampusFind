@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">CampusFind / Overview</div>
+    <h1 class="page-title">Campus Lost &amp; Found Dashboard</h1>
+    <p class="page-subtitle">Report, search, match, and recover lost belongings across campus.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('report_lost') }}" class="btn btn-primary">+ Report Lost Item</a>
+    <a href="{{ url_for('report_found') }}" class="btn btn-secondary">+ Report Found Item</a>
+  </div>
+</div>
+
+<!-- Summary KPIs -->
+<section class="stats-grid" aria-label="CampusFind statistics">
+  <div class="stat-card lost">
+    <div class="stat-label">Total Lost Items</div>
+    <div class="stat-value">{{ counts.total_lost }}</div>
+    <div class="stat-note">Active lost reports</div>
+  </div>
+  <div class="stat-card found">
+    <div class="stat-label">Total Found Items</div>
+    <div class="stat-value">{{ counts.total_found }}</div>
+    <div class="stat-note">Active found reports</div>
+  </div>
+  <div class="stat-card pending">
+    <div class="stat-label">Pending Claims</div>
+    <div class="stat-value">{{ counts.pending_claims }}</div>
+    <div class="stat-note">Awaiting reviewer verification</div>
+  </div>
+  <div class="stat-card returned">
+    <div class="stat-label">Successfully Returned</div>
+    <div class="stat-value">{{ counts.returned_items }}</div>
+    <div class="stat-note">Verified &amp; returned items</div>
+  </div>
+</section>
+
+<div class="grid-main-side">
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Quick Actions</h2>
+      </div>
+      <div class="card-body">
+        <div class="quick-actions">
+          <a href="{{ url_for('report_lost') }}" class="quick-action-tile">
+            <span class="quick-action-title">Report Lost Item</span>
+            <span class="quick-action-desc">Submit details of a misplaced item</span>
+          </a>
+          <a href="{{ url_for('report_found') }}" class="quick-action-tile">
+            <span class="quick-action-title">Report Found Item</span>
+            <span class="quick-action-desc">Log an item found on campus</span>
+          </a>
+          <a href="{{ url_for('search_items') }}" class="quick-action-tile">
+            <span class="quick-action-title">Search Records</span>
+            <span class="quick-action-desc">Search by name, category, or Item ID</span>
+          </a>
+          <a href="{{ url_for('match_suggestions') }}" class="quick-action-tile">
+            <span class="quick-action-title">Match Suggestions</span>
+            <span class="quick-action-desc">View possible found matches for lost items</span>
+          </a>
+          <a href="{{ url_for('manage_claims') }}" class="quick-action-tile">
+            <span class="quick-action-title">Manage Claims</span>
+            <span class="quick-action-desc">Submit a claim or review pending requests</span>
+          </a>
+          <a href="{{ url_for('undo_deleted') }}" class="quick-action-tile">
+            <span class="quick-action-title">Undo Deleted Items</span>
+            <span class="quick-action-desc">Restore recently deleted entries ({{ counts.deleted_items }} available)</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Recent Reported Items</h2>
+        <a href="{{ url_for('all_items') }}" class="btn btn-sm btn-secondary">View All Items</a>
+      </div>
+      {% if recent_items %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Item ID</th>
+                <th>Item Name</th>
+                <th>Location</th>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in recent_items %}
+                <tr>
+                  <td class="mono">{{ item.item_id }}</td>
+                  <td><strong>{{ item.name }}</strong></td>
+                  <td>{{ item.location }}</td>
+                  <td style="white-space: nowrap;">{{ item.date }}</td>
+                  <td><span class="badge {% if item.report_type == 'Lost' %}badge-lost{% else %}badge-found{% endif %}">{{ item.report_type }}</span></td>
+                  <td><span class="badge {% if item.status == 'Returned' %}badge-returned{% elif item.status == 'Claim Pending' %}badge-pending{% else %}badge-found{% endif %}">{{ item.status }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-state-title">No items reported yet</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Recent Activity -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Activity</h2>
+    </div>
+    <div class="card-body">
+      {% if activities %}
+        <ul class="activity-list">
+          {% for act in activities %}
+            <li class="activity-item">
+              <span class="activity-dot" aria-hidden="true"></span>
+              <div>
+                <div class="activity-text">
+                  <strong>{{ act.action }}:</strong> {{ act.details }}
+                </div>
+                <div class="activity-meta">
+                  {% if act.item_id %}<span class="mono">{{ act.item_id }}</span> · {% endif %}
+                  {{ act.created_at }}
+                </div>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-state-title">No recent activity yet</div>
+          <div>Submit a lost or found report to see live updates here.</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

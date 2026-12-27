@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Manage Claims{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">CampusFind / Manage Claims</div>
+    <h1 class="page-title">Manage Claims</h1>
+    <p class="page-subtitle">Submit a claim for a found item. Pending requests are reviewed strictly in first-in, first-out (FIFO) order.</p>
+  </div>
+  <div class="page-actions">
+    {% if is_reviewer %}
+      <form method="POST" action="{{ url_for('reviewer_logout') }}" class="inline-form">
+        <button type="submit" class="btn btn-secondary">Lock Reviewer Mode</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="info-strip">
+  <strong>Privacy &amp; Verification Policy:</strong>
+  Claimant contact details and proof descriptions remain <strong>private</strong> and are visible only to an authorized reviewer.
+  A found item is marked <strong>Returned</strong> <em>only after</em> a reviewer approves its claim.
+</div>
+
+<div class="grid-main-side">
+  <!-- Pending FIFO Queue -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Pending Claim Queue (FIFO Order)</h2>
+        <span class="badge badge-pending">{{ pending_claims|length }} pending</span>
+      </div>
+      <div class="card-body">
+        {% if pending_claims %}
+          {% for cl in pending_claims %}
+            <div class="visual-slot {% if loop.first %}top{% endif %}">
+              <div style="min-width: 0;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 3px;">
+                  {% if loop.first %}
+                    <span class="badge badge-found">Next in Queue</span>
+                  {% else %}
+                    <span class="badge badge-neutral">Position #{{ loop.index }}</span>
+                  {% endif %}
+                  <span class="mono">{{ cl.claim_id }}</span>
+                  <strong>{{ cl.claimant_display }}</strong>
+                  {% if is_reviewer %}
+                    <span class="text-muted" style="font-size: 12px;">({{ cl.claimant_id }} · {{ cl.contact }})</span>
+                  {% endif %}
+                </div>
+                <div style="font-size: 13px;">
+                  Found Item: <span class="mono">{{ cl.item_id }}</span> · <strong>{{ cl.item_name or 'Item' }}</strong>
+                  <span class="text-muted">({{ cl.item_location or 'Campus' }})</span>
+                </div>
+                <div class="text-muted" style="font-size: 12px; margin-top: 2px;">
+                  <strong>Proof:</strong> {{ cl.proof_details }} · <strong>Submitted:</strong> {{ cl.submitted_at }}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+
+          {% if is_reviewer %}
+            <div style="margin-top: 14px; padding: 14px; background: var(--bg-subtle); border: 1px solid var(--border-strong); border-radius: var(--radius-md);">
+              <div style="font-weight: 650; color: var(--uni-navy); margin-bottom: 8px;">
+                Reviewer Action for Next Claim: <span class="mono">{{ pending_claims[0].claim_id }}</span> ({{ pending_claims[0].claimant_display }} → {{ pending_claims[0].item_id }})
+              </div>
+              <form method="POST" action="{{ url_for('process_claim') }}">
+                <div class="form-group" style="margin-bottom: 10px;">
+                  <label class="form-label" for="reviewer_note">Reviewer Note (optional)</label>
+                  <input class="form-control" id="reviewer_note" name="reviewer_note" type="text"
+                         placeholder="e.g., Ownership details verified in person.">
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                  <button type="submit" name="decision" value="Approved" class="btn btn-success">
+                    ✓ Approve &amp; Mark Returned
+                  </button>
+                  <button type="submit" name="decision" value="Rejected" class="btn btn-danger-solid"
+                          data-confirm="Reject claim {{ pending_claims[0].claim_id }}?">
+                    ✕ Reject Claim
+                  </button>
+                </div>
+              </form>
+            </div>
+          {% else %}
+            <div style="margin-top: 14px; padding: 14px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-md);">
+              <div style="font-weight: 650; color: var(--uni-navy); margin-bottom: 6px;">Authorized Reviewer Sign-In</div>
+              {% if passcode_configured %}
+                <p class="form-hint" style="margin: 0 0 10px;">Enter the reviewer passcode to view private proof details and approve or reject the next claim.</p>
+                <form method="POST" action="{{ url_for('reviewer_login') }}" style="display: flex; flex-wrap: wrap; gap: 8px;">
+                  <input class="form-control" type="password" name="passcode" required placeholder="Reviewer passcode" style="max-width: 240px;">
+                  <button type="submit" class="btn btn-primary">Unlock Review</button>
+                </form>
+              {% else %}
+                <p class="form-hint" style="margin: 0;">
+                  Reviewer verification is currently locked because <code>REVIEWER_PASSCODE</code> is not set in the server environment.
+                  Set it before public deployment to enable private claim approval.
+                </p>
+              {% endif %}
+            </div>
+          {% endif %}
+        {% else %}
+          <div class="empty-state">
+            <div class="empty-state-title">No pending claims</div>
+            <div>Use the form to submit a claim for any unreturned found item.</div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Submit Claim Form (Found items only per F5) -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Submit Claim for a Found Item</h2>
+    </div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('manage_claims') }}">
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label" for="item_id">Select Found Item *</label>
+          <select class="form-select" id="item_id" name="item_id" required>
+            <option value="">-- Choose a found item --</option>
+            {% for it in claimable_items %}
+              <option value="{{ it.item_id }}" {% if prefill_item_id == it.item_id %}selected{% endif %}>
+                {{ it.item_id }} – {{ it.name }} ({{ it.status }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label" for="claimant_name">Full Name *</label>
+          <input class="form-control" id="claimant_name" name="claimant_name" type="text" required
+                 placeholder="Use demo name for public testing">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label" for="claimant_id">University ID / Roll No. *</label>
+          <input class="form-control" id="claimant_id" name="claimant_id" type="text" required
+                 placeholder="e.g., CU23CS999 (synthetic)">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label" for="contact">Campus Email *</label>
+          <input class="form-control" id="contact" name="contact" type="email" required
+                 placeholder="e.g., demo@campus.example">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="proof_details">Identifying Proof *</label>
+          <textarea class="form-control" id="proof_details" name="proof_details" required
+                    placeholder="Unique marks, stickers, or contents (kept private for reviewer only)."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Submit Claim Request</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Claim History Table -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Claim History ({{ all_claims|length }})</h2>
+  </div>
+  {% if all_claims %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Claim ID</th>
+            <th>Queue #</th>
+            <th>Item</th>
+            <th>Claimant</th>
+            <th>Verification Proof</th>
+            <th>Status</th>
+            <th>Reviewer Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cl in all_claims %}
+            <tr>
+              <td class="mono">{{ cl.claim_id }}</td>
+              <td class="mono">#{{ cl.queue_seq }}</td>
+              <td>
+                <span class="mono">{{ cl.item_id }}</span><br>
+                <span class="text-muted" style="font-size: 11.5px;">{{ cl.item_name or 'Deleted item' }}</span>
+              </td>
+              <td>
+                <strong>{{ cl.claimant_display }}</strong>
+                {% if is_reviewer %}<br><span class="text-muted" style="font-size: 11.5px;">{{ cl.claimant_id }}</span>{% endif %}
+              </td>
+              <td style="max-width: 240px; font-size: 12.5px;" class="{% if not is_reviewer %}text-muted{% endif %}">{{ cl.proof_details }}</td>
+              <td>
+                <span class="badge {% if cl.status == 'Approved' %}badge-approved{% elif cl.status == 'Rejected' %}badge-rejected{% else %}badge-pending{% endif %}">
+                  {{ cl.status }}
+                </span>
+              </td>
+              <td class="text-muted" style="font-size: 12px;">{{ cl.reviewer_note or '—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-state-title">No claim history yet</div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

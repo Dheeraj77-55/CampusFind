@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}About Project{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">CampusFind / About Project</div>
+    <h1 class="page-title">About CampusFind</h1>
+    <p class="page-subtitle">{{ university_name }}, {{ school_name }} · {{ course_label }}</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Overview &amp; Problem Statement</h2></div>
+    <div class="card-body">
+      <p style="margin-top: 0;">
+        Students and faculty frequently misplace belongings such as ID cards, books, keys, water
+        bottles, and electronic accessories on campus. Lost and found details scattered across
+        messaging groups and notice boards make recovery slow and disorganized.
+      </p>
+      <p style="margin-bottom: 0;">
+        <strong>CampusFind</strong> brings lost and found records into one simple web application
+        powered by fundamental Data Structures and Algorithms implemented from scratch in Python,
+        with SQLite for persistent storage.
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Objectives &amp; Technology Stack</h2></div>
+    <div class="card-body">
+      <ul style="margin: 0 0 12px 18px; padding: 0;">
+        <li>Report, edit, delete, and restore lost &amp; found items.</li>
+        <li>Search and sort records cleanly and compare algorithm behavior.</li>
+        <li>Suggest potential matches without automatically proving ownership.</li>
+        <li>Manage claims in fair FIFO order with private reviewer verification.</li>
+        <li>Measure runtime performance against theoretical complexity.</li>
+      </ul>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+        <span class="badge badge-dsa">Python 3</span>
+        <span class="badge badge-dsa">Flask</span>
+        <span class="badge badge-dsa">HTML / CSS / JS</span>
+        <span class="badge badge-dsa">SQLite</span>
+        <span class="badge badge-dsa">Git &amp; Render</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Core Modules Summary (F1–F7)</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Module</th>
+          <th>Feature</th>
+          <th>Data Structure / Algorithm Used</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="badge badge-dsa">F1</span></td><td>Report Lost &amp; Found Items</td><td>Singly Linked List</td></tr>
+        <tr><td><span class="badge badge-dsa">F2</span></td><td>Search Items</td><td>Linear Search &amp; Hash Table (separate chaining)</td></tr>
+        <tr><td><span class="badge badge-dsa">F3</span></td><td>Sort Items</td><td>Bubble Sort &amp; Insertion Sort</td></tr>
+        <tr><td><span class="badge badge-dsa">F4</span></td><td>Potential Match Suggestions</td><td>Category-indexed Hash Table + Rule Matching</td></tr>
+        <tr><td><span class="badge badge-dsa">F5</span></td><td>Manage Item Claims</td><td>Linked Queue (FIFO)</td></tr>
+        <tr><td><span class="badge badge-dsa">F6</span></td><td>Undo Deleted Items</td><td>Linked Stack (LIFO)</td></tr>
+        <tr><td><span class="badge badge-dsa">F7</span></td><td>Performance Comparison</td><td>Live <code>time.perf_counter()</code> Benchmarks (50 / 100 / 500)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="info-strip" style="margin-bottom: 0;">
+  <strong>Theme Note:</strong> Because the official student portal could not be accessed during development,
+  CampusFind uses a neutral institutional university ERP-style theme rather than claiming exact official brand colours.
+  Full implementation explanations, test cases, and complexity analysis are included in the project's Technical Report and README.
+</div>
+{% endblock %}

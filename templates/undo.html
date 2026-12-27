@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Undo Deleted Items{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">CampusFind / Undo Deleted Items</div>
+    <h1 class="page-title">Undo Deleted Items</h1>
+    <p class="page-subtitle">Recently deleted records are listed newest-first. Restoring brings back the most recent deletion (LIFO).</p>
+  </div>
+  <div class="page-actions">
+    <form method="POST" action="{{ url_for('undo_restore') }}" class="inline-form">
+      <button type="submit" class="btn btn-primary" {% if not top_item %}disabled style="opacity:0.5;cursor:not-allowed;"{% endif %}>
+        ↶ Undo Last Delete
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Recently Deleted Records ({{ stacked_items|length }})</h2>
+    <span class="text-muted" style="font-size: 12px;">Most recently deleted appears at the top</span>
+  </div>
+  <div class="card-body">
+    {% if stacked_items %}
+      {% for item in stacked_items %}
+        <div class="visual-slot {% if loop.first %}top{% endif %}">
+          <div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 3px;">
+              {% if loop.first %}
+                <span class="badge badge-pending">Most Recent · Next to Restore</span>
+              {% else %}
+                <span class="badge badge-neutral">Earlier #{{ loop.index }}</span>
+              {% endif %}
+              <span class="mono">{{ item.item_id }}</span>
+              <strong>{{ item.name }}</strong>
+              <span class="badge {% if item.report_type == 'Lost' %}badge-lost{% else %}badge-found{% endif %}">{{ item.report_type }}</span>
+            </div>
+            <div class="text-muted" style="font-size: 12px;">
+              {{ item.category }} · {{ item.location }} · Date: {{ item.date }} · Restores as: <strong>{{ item.previous_status or 'Open' }}</strong>
+            </div>
+          </div>
+          {% if loop.first %}
+            <form method="POST" action="{{ url_for('undo_restore') }}" class="inline-form">
+              <button type="submit" class="btn btn-sm btn-primary">Restore</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-title">No recently deleted items</div>
+        <div>When you delete a record from <a href="{{ url_for('all_items') }}">All Items</a>, it will appear here for restoration.</div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

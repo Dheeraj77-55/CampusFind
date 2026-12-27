@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}All Items{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">CampusFind / Item Reporting / All Items</div>
+    <h1 class="page-title">All Reported Items</h1>
+    <p class="page-subtitle">View, filter, sort, edit, or delete active lost and found records.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('report_lost') }}" class="btn btn-primary">+ Report Lost</a>
+    <a href="{{ url_for('report_found') }}" class="btn btn-secondary">+ Report Found</a>
+  </div>
+</div>
+
+<!-- Filter & Sort Controls -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Filter &amp; Sort</h2>
+  </div>
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('all_items') }}" class="filter-bar">
+      <div class="filter-item">
+        <label class="form-label" for="report_type">Type</label>
+        <select class="form-select" id="report_type" name="report_type">
+          <option value="">All Types</option>
+          <option value="Lost" {% if filters.report_type == 'Lost' %}selected{% endif %}>Lost</option>
+          <option value="Found" {% if filters.report_type == 'Found' %}selected{% endif %}>Found</option>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="status">Status</label>
+        <select class="form-select" id="status" name="status">
+          <option value="">All Statuses</option>
+          <option value="Open" {% if filters.status == 'Open' %}selected{% endif %}>Open</option>
+          <option value="Claim Pending" {% if filters.status == 'Claim Pending' %}selected{% endif %}>Claim Pending</option>
+          <option value="Returned" {% if filters.status == 'Returned' %}selected{% endif %}>Returned</option>
+        </select>
+      </div>
+
+      <div class="filter-item grow">
+        <label class="form-label" for="category">Category</label>
+        <select class="form-select" id="category" name="category">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="sort_by">Sort By</label>
+        <select class="form-select" id="sort_by" name="sort_by">
+          <option value="name" {% if filters.sort_by == 'name' %}selected{% endif %}>Item Name</option>
+          <option value="date" {% if filters.sort_by == 'date' %}selected{% endif %}>Date</option>
+          <option value="id" {% if filters.sort_by == 'id' %}selected{% endif %}>Item ID</option>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="order">Order</label>
+        <select class="form-select" id="order" name="order">
+          <option value="asc" {% if filters.order == 'asc' %}selected{% endif %}>Ascending</option>
+          <option value="desc" {% if filters.order == 'desc' %}selected{% endif %}>Descending</option>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="algorithm">Display Algorithm</label>
+        <select class="form-select" id="algorithm" name="algorithm">
+          <option value="insertion" {% if filters.algorithm == 'insertion' %}selected{% endif %}>Insertion Sort</option>
+          <option value="bubble" {% if filters.algorithm == 'bubble' %}selected{% endif %}>Bubble Sort</option>
+        </select>
+      </div>
+
+      <div class="filter-item" style="flex-direction: row; gap: 6px; min-width: auto;">
+        <button type="submit" class="btn btn-primary">Apply</button>
+        <a href="{{ url_for('all_items') }}" class="btn">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Live F3 Algorithm Comparison Card -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Live Sort Comparison on Current Records (n = {{ comparison.input_size }})</h2>
+    <span class="text-muted" style="font-size: 12px;">Showing result from: <strong>{{ chosen_algorithm }}</strong></span>
+  </div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div class="kpi-mini-item">
+        <div class="kpi-mini-label">Bubble Sort (Manual)</div>
+        <div class="kpi-mini-value">{{ "%.4f"|format(comparison.bubble.elapsed_ms) }} ms</div>
+        <div class="form-hint">Comparisons: <strong>{{ comparison.bubble.comparisons }}</strong> · Swaps: <strong>{{ comparison.bubble.moves }}</strong></div>
+      </div>
+      <div class="kpi-mini-item">
+        <div class="kpi-mini-label">Insertion Sort (Manual)</div>
+        <div class="kpi-mini-value">{{ "%.4f"|format(comparison.insertion.elapsed_ms) }} ms</div>
+        <div class="form-hint">Comparisons: <strong>{{ comparison.insertion.comparisons }}</strong> · Shifts: <strong>{{ comparison.insertion.moves }}</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Active Items Table -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Active Records ({{ filtered_count }} of {{ total_active }} shown)</h2>
+    <span class="text-muted" style="font-size: 12px;">Deleted items can be restored from Undo Deleted.</span>
+  </div>
+  {% if items %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Item ID</th>
+            <th>Item Name</th>
+            <th>Category</th>
+            <th>Location</th>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td class="mono">{{ item.item_id }}</td>
+              <td>
+                <strong>{{ item.name }}</strong>
+                <div class="text-muted" style="font-size: 11.5px; max-width: 260px;">{{ item.description[:68] }}{% if item.description|length > 68 %}…{% endif %}</div>
+              </td>
+              <td>{{ item.category }}</td>
+              <td>{{ item.location }}</td>
+              <td style="white-space: nowrap;">{{ item.date }}</td>
+              <td>
+                <span class="badge {% if item.report_type == 'Lost' %}badge-lost{% else %}badge-found{% endif %}">{{ item.report_type }}</span>
+              </td>
+              <td>
+                <span class="badge {% if item.status == 'Returned' %}badge-returned{% elif item.status == 'Claim Pending' %}badge-pending{% else %}badge-found{% endif %}">
+                  {{ item.status }}
+                </span>
+              </td>
+              <td class="text-right">
+                <div class="table-actions" style="justify-content: flex-end;">
+                  {% if item.report_type == 'Lost' and item.status != 'Returned' %}
+                    <a href="{{ url_for('match_suggestions', item_id=item.item_id) }}" class="btn btn-sm btn-secondary" title="View potential matches">Match</a>
+                  {% elif item.report_type == 'Found' and item.status != 'Returned' %}
+                    <a href="{{ url_for('manage_claims', item_id=item.item_id) }}" class="btn btn-sm btn-secondary" title="Submit a claim">Claim</a>
+                  {% endif %}
+                  <a href="{{ url_for('edit_item', item_id=item.item_id) }}" class="btn btn-sm">Edit</a>
+                  <form method="POST" action="{{ url_for('delete_item', item_id=item.item_id) }}" class="inline-form"
+                        data-confirm="Delete {{ item.item_id }} ({{ item.name }})? It will be pushed onto the Undo Stack.">
+                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-state-title">No matching records found</div>
+      <div>Try clearing your filter selections or report a new lost/found item.</div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

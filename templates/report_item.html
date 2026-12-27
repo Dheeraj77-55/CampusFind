@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Report {{ report_type }} Item{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">CampusFind / Item Reporting / Report {{ report_type }}</div>
+    <h1 class="page-title">Report {{ report_type }} Item</h1>
+    <p class="page-subtitle">
+      {% if report_type == 'Lost' %}
+        Enter the details of your misplaced item to check for potential found matches.
+      {% else %}
+        Enter the details of the item you found on campus so its owner can claim it.
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('all_items') }}" class="btn btn-secondary">View All Items</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">{{ report_type }} Item Details</h2>
+    <span class="badge {% if report_type == 'Lost' %}badge-lost{% else %}badge-found{% endif %}">{{ report_type }} Report</span>
+  </div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('report_lost' if report_type == 'Lost' else 'report_found') }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="name">Item Name *</label>
+          <input class="form-control" id="name" name="name" type="text" required
+                 placeholder="e.g., Black Water Bottle, Casio Calculator"
+                 value="{{ form_data.get('name', '') }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="category">Category *</label>
+          <select class="form-select" id="category" name="category" required>
+            <option value="">-- Select Category --</option>
+            {% for cat in categories %}
+              <option value="{{ cat }}" {% if form_data.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="location">
+            {% if report_type == 'Lost' %}Last Seen Location *{% else %}Found Location *{% endif %}
+          </label>
+          <select class="form-select" id="location" name="location" required>
+            <option value="">-- Select Campus Location --</option>
+            {% for loc in locations %}
+              <option value="{{ loc }}" {% if form_data.get('location') == loc %}selected{% endif %}>{{ loc }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="date">Date {{ report_type }} *</label>
+          <input class="form-control" id="date" name="date" type="date" required
+                 value="{{ form_data.get('date', today_iso) }}">
+        </div>
+
+        <div class="form-group full">
+          <label class="form-label" for="description">Description *</label>
+          <textarea class="form-control" id="description" name="description" required
+                    placeholder="Describe colour, brand, or visible marks. Do not enter personal phone numbers or real ID numbers.">{{ form_data.get('description', '') }}</textarea>
+          <span class="form-hint">Avoid posting sensitive personal information in public descriptions.</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="submit" class="btn btn-primary">Submit {{ report_type }} Report</button>
+        <a href="{{ url_for('dashboard') }}" class="btn">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

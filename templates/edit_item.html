@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Edit Item {{ item.item_id }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">CampusFind / All Items / Edit {{ item.item_id }}</div>
+    <h1 class="page-title">Edit Item <span class="mono">{{ item.item_id }}</span></h1>
+    <p class="page-subtitle">Update the record details below and save your changes.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('all_items') }}" class="btn">← Back to All Items</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Update Record Fields</h2>
+  </div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('edit_item', item_id=item.item_id) }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="name">Item Name *</label>
+          <input class="form-control" id="name" name="name" type="text" required value="{{ item.name }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="category">Category *</label>
+          <select class="form-select" id="category" name="category" required>
+            {% for cat in categories %}
+              <option value="{{ cat }}" {% if item.category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="location">Location *</label>
+          <select class="form-select" id="location" name="location" required>
+            {% for loc in locations %}
+              <option value="{{ loc }}" {% if item.location == loc %}selected{% endif %}>{{ loc }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="date">Date *</label>
+          <input class="form-control" id="date" name="date" type="date" required value="{{ item.date }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="report_type">Report Type</label>
+          <select class="form-select" id="report_type" name="report_type">
+            <option value="Lost" {% if item.report_type == 'Lost' %}selected{% endif %}>Lost</option>
+            <option value="Found" {% if item.report_type == 'Found' %}selected{% endif %}>Found</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="status">Status</label>
+          {% if item.status == 'Returned' %}
+            <input class="form-control" type="text" value="Returned" readonly disabled>
+            <span class="form-hint">Confirmed returned via claim approval.</span>
+          {% else %}
+            <select class="form-select" id="status" name="status">
+              <option value="Open" {% if item.status == 'Open' %}selected{% endif %}>Open</option>
+              <option value="Claim Pending" {% if item.status == 'Claim Pending' %}selected{% endif %}>Claim Pending</option>
+            </select>
+            <span class="form-hint">An item is marked Returned only after a reviewer approves a claim.</span>
+          {% endif %}
+        </div>
+
+        <div class="form-group full">
+          <label class="form-label" for="description">Description *</label>
+          <textarea class="form-control" id="description" name="description" required>{{ item.description }}</textarea>
+        </div>
+      </div>
+
+      <div style="margin-top: 18px; display: flex; gap: 10px;">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <a href="{{ url_for('all_items') }}" class="btn">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

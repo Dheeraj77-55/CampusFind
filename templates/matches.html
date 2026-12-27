@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Match Suggestions{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">CampusFind / DSA Operations / Match Suggestions</div>
+    <h1 class="page-title">Potential Item Match Suggestions</h1>
+    <p class="page-subtitle">Potential found matches ranked by category, similar item name, location, and date.</p>
+  </div>
+  <div class="page-actions">
+    {% if show_all %}
+      <a href="{{ url_for('match_suggestions') }}" class="btn">Hide No-Match Items</a>
+    {% else %}
+      <a href="{{ url_for('match_suggestions', show_all=1) }}" class="btn btn-secondary">Show No-Match Items ({{ no_match_groups|length }})</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="info-strip">
+  <strong>Important Notice:</strong> A suggested match does <strong>not</strong> automatically prove ownership.
+  Students and faculty must submit a claim request with identifying proof, and a reviewer must verify ownership before approving.
+</div>
+
+{% if focused_group %}
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Matches for Newly Selected Lost Item: {{ focused_group.lost_item.name }} (<span class="mono">{{ focused_group.lost_item.item_id }}</span>)</h2>
+        <div class="text-muted" style="font-size: 12px;">
+          {{ focused_group.lost_item.category }} · {{ focused_group.lost_item.location }} · Lost on {{ focused_group.lost_item.date }}
+        </div>
+      </div>
+      <a href="{{ url_for('match_suggestions') }}" class="btn btn-sm">View All Matches</a>
+    </div>
+    <div class="card-body">
+      {% if focused_group.matches %}
+        {% for m in focused_group.matches %}
+          <div class="match-card">
+            <div class="match-header">
+              <div>
+                <span class="mono">{{ m.found_item.item_id }}</span> ·
+                <strong>{{ m.found_item.name }}</strong>
+                <span class="badge {% if m.score >= 85 %}badge-found{% elif m.score >= 65 %}badge-pending{% else %}badge-neutral{% endif %}" style="margin-left: 6px;">
+                  {{ m.confidence_label }}
+                </span>
+              </div>
+              <div style="font-size: 12.5px; font-weight: 600;">
+                Match Score: {{ m.score }}/100
+                <span class="match-score-bar"><span class="match-score-fill" style="width: {{ m.score }}%;"></span></span>
+              </div>
+            </div>
+            <div class="text-muted" style="font-size: 12.5px;">
+              Found at <strong>{{ m.found_item.location }}</strong> on <strong>{{ m.found_item.date }}</strong> · {{ m.found_item.description }}
+            </div>
+            <div class="reason-list">
+              {% for r in m.reasons %}
+                <span class="reason-chip">{{ r }}</span>
+              {% endfor %}
+            </div>
+            <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+              <a href="{{ url_for('manage_claims', item_id=m.found_item.item_id) }}" class="btn btn-sm btn-primary">Submit Claim for {{ m.found_item.item_id }}</a>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-state-title">No potential found matches yet</div>
+          <div>No eligible Found items inside the "{{ focused_group.lost_item.category }}" bucket met the matching rules.</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Suggested Lost ↔ Found Pairs ({{ groups_with_matches|length }} of {{ total_lost_checked }} open lost items have candidates)</h2>
+    <span class="badge badge-dsa">Match Rules</span>
+  </div>
+  <div class="card-body">
+    {% if groups_with_matches %}
+      {% for grp in groups_with_matches %}
+        <div class="match-card">
+          <div class="match-header">
+            <div>
+              <span class="badge badge-lost">LOST</span>
+              <span class="mono" style="margin-left: 4px;">{{ grp.lost_item.item_id }}</span>
+              <strong>{{ grp.lost_item.name }}</strong>
+              <span class="text-muted" style="font-size: 12px;">({{ grp.lost_item.category }} · {{ grp.lost_item.location }} · {{ grp.lost_item.date }})</span>
+            </div>
+            <span class="badge badge-dsa">{{ grp.match_count }} candidate(s)</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Found Item</th>
+                  <th>Location &amp; Date</th>
+                  <th>Why Suggested (Matching Rules)</th>
+                  <th>Score</th>
+                  <th class="text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for m in grp.matches %}
+                  <tr>
+                    <td>
+                      <span class="mono">{{ m.found_item.item_id }}</span> · <strong>{{ m.found_item.name }}</strong>
+                      <div class="text-muted" style="font-size: 11.5px;">Status: {{ m.found_item.status }}</div>
+                    </td>
+                    <td style="font-size: 12.5px;">
+                      {{ m.found_item.location }}<br>
+                      <span class="text-muted">{{ m.found_item.date }}</span>
+                    </td>
+                    <td>
+                      <div class="reason-list" style="margin-top: 0;">
+                        {% for r in m.reasons %}
+                          <span class="reason-chip">{{ r }}</span>
+                        {% endfor %}
+                      </div>
+                    </td>
+                    <td style="white-space: nowrap;">
+                      <strong>{{ m.score }}%</strong>
+                      <div class="match-score-bar" style="display: block; margin-left: 0; margin-top: 3px;">
+                        <span class="match-score-fill" style="width: {{ m.score }}%;"></span>
+                      </div>
+                    </td>
+                    <td class="text-right">
+                      <a href="{{ url_for('manage_claims', item_id=m.found_item.item_id) }}" class="btn btn-sm btn-primary">Claim</a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-title">No match candidates available right now</div>
+        <div>Report matching lost and found items in the same category to see suggestions appear here.</div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if show_all and no_match_groups %}
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Open Lost Items With No Current Matches ({{ no_match_groups|length }})</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Item ID</th>
+            <th>Item Name</th>
+            <th>Category</th>
+            <th>Last Seen</th>
+            <th>Date</th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for grp in no_match_groups %}
+            <tr>
+              <td class="mono">{{ grp.lost_item.item_id }}</td>
+              <td><strong>{{ grp.lost_item.name }}</strong></td>
+              <td>{{ grp.lost_item.category }}</td>
+              <td>{{ grp.lost_item.location }}</td>
+              <td>{{ grp.lost_item.date }}</td>
+              <td class="text-muted">No matching Found item in category bucket</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
