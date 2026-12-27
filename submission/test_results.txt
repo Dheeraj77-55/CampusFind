@@ -1,0 +1,27 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.2, pytest-8.3.5, pluggy-1.7.0 -- C:\Users\swapr\OneDrive\Documents\Campusfind\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\swapr\OneDrive\Documents\Campusfind
+configfile: pytest.ini
+testpaths: tests
+collecting ... collected 17 items
+
+tests/test_app_sync.py::test_all_10_pages_render_ok PASSED               [  5%]
+tests/test_app_sync.py::test_seed_count_and_full_crud_undo_sync PASSED   [ 11%]
+tests/test_app_sync.py::test_claim_privacy_found_only_and_fifo_reviewer_approval PASSED [ 17%]
+tests/test_claim_queue.py::test_fifo_order_and_empty_queue PASSED        [ 23%]
+tests/test_linked_list.py::test_insert_traverse_and_count PASSED         [ 29%]
+tests/test_linked_list.py::test_update_and_find PASSED                   [ 35%]
+tests/test_linked_list.py::test_delete_head_middle_tail_and_missing PASSED [ 41%]
+tests/test_matcher.py::test_matcher_ranks_strong_candidates_and_explains_reasons PASSED [ 47%]
+tests/test_matcher.py::test_matcher_no_match_case PASSED                 [ 52%]
+tests/test_performance.py::test_benchmarks_cover_50_100_500 PASSED       [ 58%]
+tests/test_search_and_hash.py::test_linear_search_name_and_category PASSED [ 64%]
+tests/test_search_and_hash.py::test_hash_table_collisions_update_delete_and_missing PASSED [ 70%]
+tests/test_search_and_hash.py::test_multi_value_hash_table_duplicate_names PASSED [ 76%]
+tests/test_sorting.py::test_bubble_and_insertion_sort_by_name PASSED     [ 82%]
+tests/test_sorting.py::test_sort_by_date_asc_and_desc PASSED             [ 88%]
+tests/test_sorting.py::test_empty_and_already_sorted_edge_cases PASSED   [ 94%]
+tests/test_undo_stack.py::test_lifo_order_and_empty_stack PASSED         [100%]
+
+============================= 17 passed in 3.48s ==============================

@@ -1,0 +1,103 @@
+{
+  "measured_at": "2026-12-27 19:56:07",
+  "timer": "Python time.perf_counter()",
+  "note": "Measured live on this server using deterministic shuffled synthetic records. Linear Search averages 15 runs; Hash Table lookup averages 200 runs; Bubble & Insertion Sort average 3 runs (n=50, 100) and 1 run (n=500).",
+  "rows": [
+    {
+      "size": 50,
+      "linear_search": {
+        "time_ms": 0.11515,
+        "comparisons": 50,
+        "time_complexity": "O(n)",
+        "space_complexity": "O(1) aux"
+      },
+      "hash_table": {
+        "time_ms": 0.003272,
+        "comparisons": 1,
+        "capacity": 101,
+        "collisions": 4,
+        "load_factor": 0.5,
+        "time_complexity": "O(1) avg / O(n) worst",
+        "space_complexity": "O(n)"
+      },
+      "bubble_sort": {
+        "time_ms": 1.0307,
+        "comparisons": 1215,
+        "moves": 568,
+        "time_complexity": "O(n\u00b2) avg/worst, O(n) best",
+        "space_complexity": "O(1) aux"
+      },
+      "insertion_sort": {
+        "time_ms": 0.3616,
+        "comparisons": 613,
+        "moves": 568,
+        "time_complexity": "O(n\u00b2) avg/worst, O(n) best",
+        "space_complexity": "O(1) aux"
+      }
+    },
+    {
+      "size": 100,
+      "linear_search": {
+        "time_ms": 0.23125,
+        "comparisons": 100,
+        "time_complexity": "O(n)",
+        "space_complexity": "O(1) aux"
+      },
+      "hash_table": {
+        "time_ms": 0.003397,
+        "comparisons": 1,
+        "capacity": 201,
+        "collisions": 0,
+        "load_factor": 0.5,
+        "time_complexity": "O(1) avg / O(n) worst",
+        "space_complexity": "O(n)"
+      },
+      "bubble_sort": {
+        "time_ms": 4.3654,
+        "comparisons": 4779,
+        "moves": 2332,
+        "time_complexity": "O(n\u00b2) avg/worst, O(n) best",
+        "space_complexity": "O(1) aux"
+      },
+      "insertion_sort": {
+        "time_ms": 1.5894,
+        "comparisons": 2426,
+        "moves": 2332,
+        "time_complexity": "O(n\u00b2) avg/worst, O(n) best",
+        "space_complexity": "O(1) aux"
+      }
+    },
+    {
+      "size": 500,
+      "linear_search": {
+        "time_ms": 1.15121,
+        "comparisons": 500,
+        "time_complexity": "O(n)",
+        "space_complexity": "O(1) aux"
+      },
+      "hash_table": {
+        "time_ms": 0.003248,
+        "comparisons": 1,
+        "capacity": 1001,
+        "collisions": 123,
+        "load_factor": 0.5,
+        "time_complexity": "O(1) avg / O(n) worst",
+        "space_complexity": "O(n)"
+      },
+      "bubble_sort": {
+        "time_ms": 112.0544,
+        "comparisons": 124222,
+        "moves": 61726,
+        "time_complexity": "O(n\u00b2) avg/worst, O(n) best",
+        "space_complexity": "O(1) aux"
+      },
+      "insertion_sort": {
+        "time_ms": 37.642,
+        "comparisons": 62217,
+        "moves": 61726,
+        "time_complexity": "O(n\u00b2) avg/worst, O(n) best",
+        "space_complexity": "O(1) aux"
+      }
+    }
+  ]
+}
